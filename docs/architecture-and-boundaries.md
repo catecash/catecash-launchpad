@@ -24,17 +24,33 @@ Ordinary signed transactions may still pay native CATE fees or transfer native C
 4. Any assertion involving native CATE must be checked against actual spent UTXOs and transaction outputs. An amount written in an inscription is a request or bound, never proof that value moved. Independent indexers using the same canonical data and version must reach identical accepted/inert decisions; relay preference cannot change them.
 5. Separate `canonical inscription`, `valid token interpretation`, `observed native output`, and `settled exchange` in APIs and wallet language. None of the first three alone proves a trustless native/token exchange.
 
-## 4. Native CATE pool limit under this boundary
+## 4. Cancellation, failure, and reorganization
+
+“Canceled” must name **what** was canceled. A wallet intent, an indexer operation, a confirmed chain payment, and a future unfilled order are different things:
+
+| Stage | Token interpretation | Native CATE consequence | Meaning of cancel or reversal |
+| --- | --- | --- | --- |
+| Signed or submitted, not mined | No canonical token state change. A quote and mempool display are provisional. | No confirmed payment or fee yet. A signed transaction already shared with peers may still be mined. | The wallet can stop submitting its local intent; it cannot guarantee that an already broadcast transaction is canceled. Any conflicting spend follows ordinary chain rules and has no CATL guarantee. |
+| Mined transaction, invalid or inert inscription | No token, pool, ticker, or nonce transition **ever applied** on that canonical branch. | Every actual output and fee in the valid chain transaction still occurred. | There is no overlay transition to undo. A relay cannot reverse the chain payment. |
+| Valid confirmed immediate swap, if a future safe model exists | Its token transition is final at its canonical chain position, subject to reorg. | Its enforceable native transfer must have occurred in the same accepted trade. | A later “cancel” inscription cannot retroactively reverse the fill. A new trade or refund would be a new transaction under its own rules. This case is hypothetical; CATL native-CATE AMM is inactive. |
+| Unfilled order in a **future, separately versioned orderbook** | A signed CANCEL could remove only the unfilled remainder when reached in confirmed transaction order. Earlier fills stay applied. | Any native payment already made stays made; cancel is not a refund. | No CANCEL opcode exists in CATL v0.1 or v0.2. Its authorization, nonce, ordering, partial-fill, and expiry rules require a new specification. |
+| Chain reorganization | Roll back interpretations from orphaned blocks and replay the replacement canonical blocks in order. A re-mined record is checked again. | Native CATE outputs and fees on the orphaned branch likewise cease to be canonical; replacement-chain effects take their place. | This is chain replacement, not a discretionary relay cancellation. Independent indexers must agree on the new canonical state. |
+
+**Concrete failure:** Alice signs a BUY inscription with nonce 4 in an otherwise valid transaction that pays 10 CATE to an address. An earlier transaction in the same block consumes nonce 4. Every conforming indexer must mark Alice's BUY inert and credit **zero** tokens. The chain still pays the 10 CATE output and fee. A later “cancel” record cannot take the CATE back. A refund would require a **new real transaction** funded by someone able to spend CATE and a separately valid token-accounting rule; no refund is promised by this protocol. This mismatch is a decisive reason to keep the native-CATE pool inactive under the no-node-change requirement.
+
+Acceptance criteria for any wallet or relay display: show unmined, mined-inert, confirmed-applied (only for an actually active safe protocol), and reorged states separately; show actual CATE outputs independently of token outcome; never show an inert buy as a reversible debit or an automatic refund; and never describe a filled swap as cancelable. A future orderbook must test cancel-before-fill, fill-before-cancel, partial fill, duplicate cancel, expiry, and reorg in canonical transaction order.
+
+## 5. Native CATE pool limit under this boundary
 
 A keyless constant-product pool for native CATE requires an enforceable way to retain actual CATE and pay a later arbitrary valid seller. Current inscription replay cannot create or spend such a UTXO. An indexed number called a CATE reserve does not fund a SELL output. A conventional pool address has a controller; an anyone-can-spend output can be taken without following the price rule. An otherwise valid transaction can pay CATE even when its inscription is inert due to an earlier nonce, ticker, balance, or deadline conflict. The node correctly accepts the ordinary transaction and does not undo the native movement when an indexer rejects the token operation.
 
 Therefore, within this project's **no-node-change** boundary, the proposed native-CATE LAUNCH/BUY/SELL AMM is not settled or activated. The v0.2 formulas are deterministic *quotes and conditional state calculations*, not spendable native reserves or a promise of redemption. Wallets must not ask users to fund a supposed keyless pool or describe an inscription-only SELL as a paid CATE withdrawal. A future consensus change would be a different project decision outside this architecture, not an assumed next step here. Any alternative that stays within this boundary must name its actual counterparty or trust and atomicity limits instead of calling it a trustless native pool.
 
-## 5. Review gates
+## 6. Review gates
 
-An implementation may ship wallet encoding and independent quote/replay tools only with inactive status and clear distinction between quotes and settled balances. Before any claim of native CATE settlement, reviewers need a construction that satisfies section 4 without violating section 2, plus transaction-level vectors proving the native outputs and token decision cannot diverge. If no such construction is found, keep the AMM operations inactive and make a separate product decision about a different trading model.
+An implementation may ship wallet encoding and independent quote/replay tools only with inactive status and clear distinction between quotes and settled balances. Before any claim of native CATE settlement, reviewers need a construction that satisfies section 5 without violating section 2, plus transaction-level vectors proving the native outputs and token decision cannot diverge. If no such construction is found, keep the AMM operations inactive and make a separate product decision about a different trading model.
 
-## 6. Reference models and limits
+## 7. Reference models and limits
 
 [Counterparty's protocol specification](https://docs.counterparty.io/docs/advanced/protocol/) is the closest architectural analogue: Bitcoin transactions publish embedded protocol messages, while separate Counterparty software parses them in chain order into an asset ledger. Its specification explicitly distinguishes Bitcoin amounts and outputs from its overlay messages, and treats matches involving BTC as pending until a separate BTC payment appears because BTC cannot be escrowed by that overlay. CATE Launchpad adopts the separation and deterministic replay idea, not Counterparty's particular encoding, assets, or trading rules. Counterparty does not solve a keyless native CATE AMM for Catecash.
 

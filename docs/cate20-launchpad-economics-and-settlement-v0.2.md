@@ -64,6 +64,12 @@ If any check fails, no CATL state changes. The underlying chain transaction may 
 
 Under the current chain, the settlement-proof check cannot pass for a keyless native pool, so the entire candidate state machine stays inactive. A `quoted` result describes formula output only, not a claim to tokens or CATE.
 
+### Failure and cancellation lifecycle
+
+The [architecture lifecycle](architecture-and-boundaries.md#4-cancellation-failure-and-reorganization) governs wallet and relay status. An unmined intent has no canonical CATL effect and may still be mined after a user stops broadcasting it. A mined but invalid inscription has **no token or pool state to reverse**; its valid native CATE outputs and fee remain on the canonical chain. For example, if a BUY transaction pays 10 CATE but an earlier confirmed operation used its nonce, the BUY is inert while the 10-CATE payment remains. A relay must report both facts and cannot “cancel” the payment or promise a refund. This is why a native-CATE BUY remains inactive here.
+
+If a future, genuinely settled immediate swap is confirmed, a later cancellation record cannot undo that completed fill. A future orderbook may define a separately signed CANCEL for an **unfilled remainder only**, with fill and cancel precedence determined by confirmed transaction order; CATL version 2 defines no order or cancel opcode. A reorganization is different: discard the orphaned branch's CATL state and replay the canonical replacement, while native CATE chain effects follow the same canonical branch. Any refund outside a reorg needs a new real CATE transaction and valid token accounting; this draft promises none.
+
 ## 5. Candidate version 2 language
 
 Keep v0.1's 74-byte direct-push, zero-value carrier `6a 4a <74 bytes>`, full 32-byte genesis at offsets 6–37, uppercase NUL-padded ticker at 38–45, u64 shared account nonce at 46–53, and inclusive u32 height deadline at 54–57. Use magic `CATL`, byte 4 **`02`**, and opcodes LAUNCH `01`, BUY `02`, SELL `03` at byte 5. All integers are unsigned big-endian; the last two fields are u64 at offsets 58–65 and 66–73. No JSON, trailing bytes, nested records, optional fields, or multiple protocol-looking outputs are allowed. One transaction containing two CATL/CAT2/CATD-looking outputs, or one pushed blob with concatenated records, is wholly inert. Unknown versions are inert. The first input's compressed P2PKH signer with `SIGHASH_ALL` is the account, as in v0.1. Wallet type is not encoded.
