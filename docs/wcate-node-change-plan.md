@@ -2,6 +2,8 @@
 
 **Status:** implementation plan for review, not a consensus or wire specification. The [conceptual architecture](architecture-and-boundaries.md) selects a **distinct node-validated wCATE wrapper**; no node code, network upgrade, wallet release, or activation is authorized or present. The old CATL [v0.1](cate20-launchpad-language-v0.1.md) and [v0.2](cate20-launchpad-economics-and-settlement-v0.2.md) bytes remain inactive historical direct-native-pair drafts. This plan must not be used to interpret them as WRAP or UNWRAP.
 
+The Catecash node repository carries the companion [node consensus work plan](https://github.com/catecash/zebra/blob/main/docs/catecash/wcate-node-consensus-plan.md). Both plans are review documents; neither is an activation proposal.
+
 ## 1. Scope and code locations inspected
 
 Native CATE is the gas coin. CATE-20 tokens are independently interpreted inscriptions. wCATE would be a **second token type**, validated by Catecash nodes, and the only proposed token convertible directly to/from native CATE. The planned route is `CATE-20 ↔ wCATE` (independent token relay) followed by `wCATE ↔ native CATE` (node consensus). The legs are not yet atomic together. Ordinary CATE-20 token validity must never become a node block-validity dependency.
@@ -41,6 +43,8 @@ Wallets need distinct CATE and wCATE balances, WRAP/UNWRAP construction, signing
 Add bounded, read-only RPC or documented block fields for current wrapped balance/receipt ownership, locked reserve total, WRAP/UNWRAP/WTRANSFER events, block height/hash, and transaction/previous-output proof. Explorers and independent CATE-20 relays must be able to reconstruct these facts from canonical node data and detect reorgs. RPC may aid discovery but cannot become an off-chain authority. Normal node validation must not call an explorer or relay, and relay overload must not block node work. Keep old RPC and wallet clients' ordinary CATE behavior compatible or document a versioned change.
 
 Independent token relays continue to validate CATE-20 tickers, fixed supply, balances, nonces, and token-side pools. They may use node-valid wCATE events/state as input to future wCATE/CATE-20 pair interpretation, but cannot mint/burn node wCATE or authorize native release. **Cross-layer atomicity remains a separate blocker:** a node-valid wCATE movement could confirm while a token inscription is inert after an earlier nonce or slippage conflict. Do not activate swaps or imply a relay can reverse that movement until a concrete atomic mechanism and failure/recovery protocol are reviewed.
+
+In particular, a relay-interpreted swap cannot simply rename the wCATE owner in the relay database. A later UNWRAP must be authorized from node-verifiable ownership state or a proof the node checks independently. The cross-layer design must specify a node-valid transfer to the buyer or equivalent independently checkable ownership proof, while preserving all-or-nothing settlement with the CATE-20 leg. Neither mechanism is specified here.
 
 ## 6. Tests, security, and staged rollout
 
